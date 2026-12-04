@@ -3,12 +3,9 @@ with open('input.txt') as file:
 
 
 def val(chunks):
-    for i in range(len(chunks[0])):
-        C = {'?'}
-        for chunk in chunks:
-            if i in range(len(chunk)):
-                C.add(chunk[i])
-        if len(C) > 2:
+    L = len(chunks[0])
+    for chars in zip(*[chunk.ljust(L,'?') for chunk in chunks]):
+        if len(set(chars) -{'?'}) > 1:
             return False
     return True
 
