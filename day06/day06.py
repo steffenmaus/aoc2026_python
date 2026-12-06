@@ -96,26 +96,11 @@ grid[(40, 0)] = tr
 grid[(0, 40)] = bl
 grid[(40, 40)] = br
 
-# build top row
-for dx in range(1, 40):
-    grid[(dx, 0)] = (
-            {x[0] for x in distances[tl].items() if x[1] == dx}
-            & {x[0] for x in distances[tr].items() if x[1] == 40 - dx}).pop()
-
-# build bottom row
-for dx in range(1, 40):
-    grid[(dx, 40)] = (
-            {x[0] for x in distances[bl].items() if x[1] == dx}
-            & {x[0] for x in distances[br].items() if x[1] == 40 - dx}).pop()
-
-# build cols left to right
-for x in range(X):
-    top = grid[(x, 0)]
-    bottom = grid[(x, 40)]
-    for dy in range(1, 40):
-        grid[(x, dy)] = (
-                {p[0] for p in distances[top].items() if p[1] == dy}
-                & {p[0] for p in distances[bottom].items() if p[1] == 40 - dy}).pop()
+# align remaining points
+for p in connected:
+    y = (distances[p][tl] + distances[p][tr] - (Y - 1)) // 2
+    x = (distances[p][tl] + distances[p][bl] - (X - 1)) // 2
+    grid[(x, y)] = p
 
 
 def calc_orientation_offset(coords):
