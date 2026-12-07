@@ -4,36 +4,6 @@ with open('input.txt') as file:
     lines = [line.rstrip() for line in file]
 
 
-def get_r90(grid):
-    new_grid = {}
-    for y in range(Y):
-        for x in range(X):
-            v = grid[(x, y)]
-            nx = 40 - y
-            ny = x
-            new_grid[(nx, ny)] = v
-    return new_grid
-
-
-def get_flipped(grid):
-    new_grid = {}
-    for y in range(Y):
-        for x in range(X):
-            v = grid[(x, y)]
-            ny = 40 - y
-            new_grid[(x, ny)] = v
-    return new_grid
-
-
-def get_all_orientations(grid):
-    g = grid
-    for _ in range(4):
-        g = get_r90(g)
-        yield g
-        g = get_flipped(g)
-        yield g
-
-
 def calc_distances(start):
     out = {}
     border = set()
@@ -50,6 +20,15 @@ def calc_distances(start):
                     next_border.add(n)
         border = next_border
         steps += 1
+    return out
+
+
+def get_all_manhattan_points(p, d):
+    x, y = p
+    out = set()
+    for dy in range(-d, d + 1):
+        for dx in ((d - abs(dy)), -(d - abs(dy))):
+            out.add((x + dx, y + dy))
     return out
 
 
@@ -71,59 +50,41 @@ for k, v in distances.items():
     if len(set([v[c] for c in corners])) == 1:
         p1 = k
 
-# there are 8 possible orientations of the grid.
-# with the correct orientation, there can still be a shift on both axis.
-# however a valid orientation results in the same axis shift for all points.
-# so we can choose an arbitrary initial orientation to start with.
+print("Part 1: " + str(p1))
 
-# tl,tr,bl,br: topleft, topright, bottomleft, bottomright
-
-# grid looks like:
-# tl -- tr
-# |      |
-# |      |
-# bl -- br
-
-X, Y = 41, 41
-grid = {}
-
-tl = corners[0]
-tr, bl = [c for c in corners if distances[tl][c] == 40]
-br = [c for c in corners if distances[tl][c] == 80][0]
-
-grid[(0, 0)] = tl
-grid[(40, 0)] = tr
-grid[(0, 40)] = bl
-grid[(40, 40)] = br
-
-# align remaining points
-for p in connected:
-    y = (distances[p][tl] + distances[p][tr] - (Y - 1)) // 2
-    x = (distances[p][tl] + distances[p][bl] - (X - 1)) // 2
-    grid[(x, y)] = p
+coords = {}
+coords["1"] = (47, 30)
+coords["2"] = (29, 59)
+coords["3"] = (56, 35)
 
 
-def calc_orientation_offset(coords):
-    offsets = set()
-    offsets.add((47 - coords["1"][0], 30 - coords["1"][1]))
-    offsets.add((29 - coords["2"][0], 59 - coords["2"][1]))
-    offsets.add((56 - coords["3"][0], 35 - coords["3"][1]))
-    if len(offsets) == 1:
-        return offsets.pop()
+# shortcut solution: required point needs to match this 3 criteria
+# unfortunately there are still multiple (4 for my input) possible solutions
+# however, a lot of points are already stable to calculate
+# use those additional points to calc the desired 2026
+def calc(p, a, b, c):
+    candidates = (get_all_manhattan_points(coords[a], distances[p][a])
+                  & get_all_manhattan_points(coords[b], distances[p][b])
+                  & get_all_manhattan_points(coords[c], distances[p][c]))
+    if len(candidates) == 1:
+        coords[p] = candidates.pop()
+        return coords[p]
     else:
         return None
 
 
-# check all 8 possible orientations, until you find the matching one (
-for candidate in get_all_orientations(grid):
-    coords = {}
-    for y in range(Y):
-        for x in range(X):
-            coords[candidate[(x, y)]] = (x, y)
-    offset = calc_orientation_offset(coords)
-    if offset:
-        p2 = str(coords["2026"][0] + offset[0]) + "," + str(coords["2026"][1] + offset[1])
-        break
+def f():
+    for p in connected.keys() - coords:
+        calc(p, "1", "2", "3")
 
-print("Part 1: " + str(p1))
+    for a in coords:
+        for b in coords:
+            for c in coords:
+                if len({a, b, c}) == 3:
+                    if calc("2026", a, b, c):
+                        return coords["2026"]
+
+
+p2 = ",".join([str(x) for x in f()])
+
 print("Part 2: " + str(p2))
