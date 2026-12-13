@@ -19,32 +19,6 @@ SIDES["L"] = (0, X // 2)
 SIDES["R"] = (X - 1, X // 2)
 SIDES["T"] = (X // 2, 0)
 SIDES["B"] = (X // 2, X - 1)
-SIDES_INVERSE = {v: k for k, v in SIDES.items()}
-
-
-def get_all_nei(p):
-    x, y = p
-    r = [(x, y + 1), (x, y - 1), (x + 1, y), (x - 1, y)]
-    r = [p for p in r if 0 <= p[0] < X and 0 <= p[1] < X]
-    return r
-
-
-@functools.cache
-def steps_in_mundane_room(room_id, side):
-    distances = {}
-    border = {SIDES[side]}
-    steps = 1
-    while border:
-        next_border = set()
-        for p in border:
-            distances[p] = steps
-            for n in get_all_nei(p):
-                if n not in distances:
-                    if rooms_mundane[room_id][n[1]][n[0]] == ".":
-                        next_border.add(n)
-        border = next_border
-        steps += 1
-    return {SIDES_INVERSE[k]: v for k, v in distances.items() if k in SIDES_INVERSE and k != SIDES[side]}
 
 
 @functools.cache
@@ -66,11 +40,8 @@ def turned_neighbour(node):
     return None
 
 
-# assume: always middle exits
 @functools.cache
-def steps_in_recursive_room(room_id, side, depth):
-    if depth == MAX_DEPTH:
-        return steps_in_mundane_room(room_id, side)
+def f(room_id, side, depth):
     distances = {}
     Q = [(0, (SIDES[side][0], SIDES[side][1], side))]
     while Q:
@@ -85,10 +56,18 @@ def steps_in_recursive_room(room_id, side, depth):
         if tn and tn not in distances:
             heapq.heappush(Q, (dist, tn))  # just turn around
 
-        for nside, d in steps_in_recursive_room(rooms_recursive[room_id][y][x], cside, depth + 1).items():
+        neighbours = {}
+        if depth == MAX_DEPTH:
+            if rooms_mundane[room_id][y][x] == ".":
+                neighbours = {nside: 1 for nside in SIDES.keys() - {cside}}
+        else:
+            neighbours = f(rooms_recursive[room_id][y][x], cside, depth + 1)
+
+        for nside, d in neighbours.items():
             n = (x, y, nside)
             if n not in distances:
                 heapq.heappush(Q, (dist + d, n))
+
     out = {}
     for sc, sv in SIDES.items():
         k = (sv[0], sv[1], sc)
@@ -99,6 +78,6 @@ def steps_in_recursive_room(room_id, side, depth):
 
 MAX_DEPTH = 9
 
-p1 = steps_in_recursive_room("T", "L", 0)["R"] - 1
+p1 = f("T", "L", 0)["R"] - 1
 
 print("Part 1: " + str(p1))
